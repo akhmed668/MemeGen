@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MemeGen</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Arial', sans-serif; background: #f0f0f0; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  h1 { color: #333; margin-bottom: 20px; text-align: center; font-size: 28px; }
+
+  .controls { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 500px; }
+  input[type="text"], input[type="file"], button { padding: 10px; font-size: 16px; border-radius: 5px; border: 1px solid #ccc; }
+  button { background-color: #007bff; color: white; cursor: pointer; transition: 0.3s; }
+  button:hover { background-color: #0056b3; }
+
+  canvas { margin-top: 20px; border: 2px solid #333; border-radius: 10px; width: 100%; height: auto; }
+
+  @media (max-width: 768px) {
+    h1 { font-size: 22px; }
+    input[type="text"], button { font-size: 14px; padding: 8px; }
+  }
+  @media (min-width: 769px) {
+    h1 { font-size: 28px; }
+    input[type="text"], button { font-size: 16px; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>MemeGen</h1>
+
+<div class="controls">
+  <input type="file" id="imgUpload" accept="image/*">
+  <input type="text" id="topText" placeholder="Верхний текст">
+  <input type="text" id="bottomText" placeholder="Нижний текст">
+  <button id="generateBtn">Создать мем</button>
+  <button id="downloadBtn">Скачать мем</button>
+</div>
+
+<canvas id="memeCanvas" width="500" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById('memeCanvas');
+const ctx = canvas.getContext('2d');
+const img = new Image();
+let imageLoaded = false;
+
+// Загрузка изображения
+document.getElementById('imgUpload').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    img.src = event.target.result;
+  }
+  reader.readAsDataURL(file);
+});
+
+img.onload = function() {
+  imageLoaded = true;
+  drawMeme();
+}
+
+document.getElementById('generateBtn').addEventListener('click', drawMeme);
+document.getElementById('downloadBtn').addEventListener('click', function() {
+  const link = document.createElement('a');
+  link.download = 'meme.png';
+  link.href = canvas.toDataURL();
+  link.click();
+});
+
+function drawMeme() {
+  if (!imageLoaded) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Масштабирование изображения
+  const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
+  const w = img.width * ratio;
+  const h = img.height * ratio;
+  const x = (canvas.width - w) / 2;
+  const y = (canvas.height - h) / 2;
+  ctx.drawImage(img, x, y, w, h);
+
+  // Настройка текста
+  const topText = document.getElementById('topText').value.toUpperCase();
+  const bottomText = document.getElementById('bottomText').value.toUpperCase();
+  const fontSize = Math.floor(canvas.width/12);
+  ctx.font = `bold ${fontSize}px Impact, Arial`;
+  ctx.fillStyle = "white";
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = Math.floor(canvas.width/150);
+  ctx.textAlign = "center";
+
+  // Верхний текст
+  ctx.textBaseline = "top";
+  wrapText(ctx, topText, canvas.width/2, y + 10, w - 20, fontSize + 5);
+
+  // Нижний текст
+  ctx.textBaseline = "bottom";
+  wrapText(ctx, bottomText, canvas.width/2, y + h - 10, w - 20, fontSize + 5, true);
+}
+
+// Функция переноса текста
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, fromBottom=false) {
+  const words = text.split(' ');
+  let line = '';
+  const lines = [];
+
+  for (let n = 0; n < words.length; n++) {
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    if (metrics.width > maxWidth && n > 0) {
+      lines.push(line);
+      line = words[n] + ' ';
+    } else {
+      line = testLine;
+    }
+  }
+  lines.push(line);
+
+  if (fromBottom) {
+    for (let i = lines.length - 1; i >= 0; i--) {
+      ctx.fillText(lines[i], x, y - lineHeight * (lines.length - 1 - i));
+      ctx.strokeText(lines[i], x, y - lineHeight * (lines.length - 1 - i));
+    }
+  } else {
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], x, y + lineHeight * i);
+      ctx.strokeText(lines[i], x, y + lineHeight * i);
+    }
+  }
+}
+</script>
+
+</body>
+</html>
+
+
+
+
+
